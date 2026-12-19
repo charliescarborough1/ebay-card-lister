@@ -1,0 +1,20 @@
+This folder holds card photos to list on eBay through the ebay-lister connector.
+- New photos are in the top level. Fronts and backs alternate in filename order.
+- Follow the desktop run in the build plan, in order:
+  1. Call `setup_check()`. Stop if anything is missing.
+  2. Count the new photos, call `get_upload_urls(count)`, upload the raw files (you can use `ebay-lister-feeder scan .` and `ebay-lister-feeder upload . slots.json`).
+  3. Call `prep_images(batch_id)`. Report any failed crops.
+  4. Process 10 cards at a time:
+     - Read front and back, extract identification fields.
+     - Call `suggest_category`, then `get_listing_requirements`.
+     - Call `find_comps`, propose a price (with the comps evidence).
+     - Assemble title (<=80 chars), description, item specifics, proposed condition, shipping preset.
+  5. Show a review table (photo, title, condition, price, comps, shipping, flags) and wait for approval before `create_draft`.
+  6. Apply any edits via `update_draft`, then `create_draft` for approved rows.
+  7. Ask again before `publish`. Publish only the rows I explicitly name, with `confirm=true`.
+  8. After publishing, move the photos to `listed/` and append to `listings.csv` (`ebay-lister-feeder archive . published.json`), then print `batch_status`.
+- Guardrails:
+  - Never call `publish` without explicit approval in the same conversation naming the rows.
+  - Never fill a required item specific with a guess. Leave it blank and flag it.
+  - Flag any sports card with a parallel or serial number for manual review.
+  - Flag any card priced above the high-value review threshold for a second look.
